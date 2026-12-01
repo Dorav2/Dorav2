@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>建券页改造 UI · GPOS 真实样式</title>
+<style>
+  /* ===== GPOS 真实样式 token（2026-11-27 从 gpos_web-1pq8t2 实测 DOM 采集） ===== */
+  :root{
+    --brand:#FF6000;            /* 保存按钮主色（实测 rgb(255,96,0)） */
+    --ink:#1B202A;              /* 区块标题（实测 rgb(27,32,42)） */
+    --ink2:#2A3139;             /* 小节标题（实测 rgb(42,49,57)） */
+    --gray3:#999999;            /* 次要文字（实测 rgb(153,153,153)） */
+    --req:#F53F3F;              /* 必填星（实测 rgb(245,63,63)） */
+    --bd:#D6D6D6;               /* 取消按钮描边（实测 rgb(214,214,214)） */
+    --input-bd:#3D3D3D;         /* 输入框边色（实测） */
+    --fs-title:18px;            /* 基础信息/使用规则标题 600 */
+    --fs-sec:14px;              /* 字段标签 500 */
+    --fs-body:14px;             /* 正文 */
+    --h-input:38px;             /* 输入框高（实测） */
+    --btn-h:40px;               /* 按钮高（实测） */
+  }
+  *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;}
+  body{background:#F2F3F5;display:flex;justify-content:center;padding:24px;gap:24px;flex-wrap:wrap;align-items:flex-start;}
+
+  .frame{width:1470px;max-width:97vw;background:#fff;border:1px solid #E3E6E8;box-shadow:0 2px 10px rgba(0,0,0,.05);flex:none;}
+
+  .top{height:52px;background:#fff;border-bottom:1px solid #ECEFF1;display:flex;align-items:center;padding:0 20px;gap:12px;}
+  .logo{font-weight:800;font-size:19px;color:var(--brand);}
+  .acct{font-size:12px;color:var(--gray3);}
+  .top-r{margin-left:auto;display:flex;align-items:center;gap:16px;font-size:12.5px;color:var(--ink2);}
+  .avatar{width:28px;height:28px;border-radius:50%;background:#E1E4E8;}
+
+  .body{display:flex;min-height:720px;}
+  .side{width:210px;background:#F7F8FA;border-right:1px solid #ECEFF1;padding:10px 0;}
+  .s-item{padding:9px 20px;font-size:13px;color:var(--ink2);cursor:pointer;}
+  .s-item.on{background:rgba(255,96,0,.08);color:var(--brand);font-weight:600;border-right:3px solid var(--brand);}
+  .s-sub{padding:7px 20px 7px 34px;font-size:12.5px;color:var(--gray3);}
+
+  .main{flex:1;padding:18px 30px 30px;}
+  .crumb{font-size:13px;color:var(--gray3);margin-bottom:16px;}
+  .crumb .back{color:var(--ink2);cursor:pointer;margin-right:8px;}
+  .crumb .sep{margin:0 6px;}
+
+  .sec{margin-bottom:28px;}
+  .sec-title{font-size:var(--fs-title);font-weight:600;color:var(--ink);margin-bottom:18px;display:flex;align-items:center;gap:10px;}
+  .tagline{font-size:11px;font-weight:600;border-radius:3px;padding:2px 8px;}
+  .tagline.now{background:#E8F5E9;color:#2E7D32;}
+  .tagline.new{background:#E8F1FD;color:#2F6DB5;border:1px solid #C9DAF3;}
+
+  .row{display:flex;gap:16px;margin-bottom:16px;align-items:flex-start;}
+  .field{flex:1;}
+  .field.half{flex:.5;}
+  .flabel{font-size:var(--fs-sec);font-weight:500;color:var(--ink2);margin-bottom:6px;}
+  .flabel .req{color:var(--req);margin-right:2px;}
+  .input{height:var(--h-input);border:1px solid var(--input-bd);background:transparent;display:flex;align-items:center;padding:0 12px;font-size:var(--fs-body);color:var(--ink2);outline:none;}
+  .input.money{position:relative;padding-right:34px;}
+  .input.money::after{content:"฿";position:absolute;right:12px;color:var(--ink2);font-weight:700;}
+  .input.sz-input{width:90px;height:34px;display:inline-flex;margin:0 8px;}
+  .input.date{width:170px;height:34px;display:inline-flex;}
+  textarea{width:100%;height:88px;border:1px solid var(--input-bd);background:transparent;padding:10px 12px;font-size:var(--fs-body);color:var(--ink2);resize:vertical;font-family:inherit;outline:none;}
+  .count{font-size:12px;color:var(--gray3);text-align:right;margin-top:4px;}
+
+  .radios{display:flex;gap:20px;align-items:center;flex-wrap:wrap;}
+  .radio{display:inline-flex;align-items:center;gap:7px;font-size:var(--fs-body);color:var(--ink2);cursor:pointer;user-select:none;}
+  .radio .dot-r{width:16px;height:16px;border-radius:50%;border:1.5px solid #C0C4C9;position:relative;flex:none;background:#fff;}
+  .radio.on{color:var(--ink);font-weight:500;}
+  .radio.on .dot-r{border-color:var(--brand);}
+  .radio.on .dot-r::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:var(--brand);}
+  .radio.new-opt .dot-r{border-color:#AFC6E8;}
+  .radio.new-opt.on .dot-r{border-color:#2F6DB5;}
+  .radio.new-opt.on .dot-r::after{background:#2F6DB5;}
+  .radio.new-opt.on{color:#2F6DB5;}
+  .bnew{font-size:10px;font-weight:600;background:#E8F1FD;color:#2F6DB5;border:1px solid #C9DAF3;border-radius:3px;padding:1px 6px;margin-left:4px;}
+
+  .vtip{background:#FFF9F0;border:1px solid #F5E3C3;color:#B07D2E;font-size:13px;padding:9px 13px;margin-top:10px;line-height:1.65;}
+  .ctip{background:#EFF4FC;border:1px solid #C9DAF3;color:#33517E;font-size:13px;padding:9px 13px;margin-top:10px;line-height:1.7;display:none;}
+  .ctip.show{display:block;}
+  .ctip b{color:#2F6DB5;}
+
+  .link-row{display:flex;align-items:center;gap:10px;margin-top:6px;}
+  .main input[type=text],.main input[type=number],.main input[type=date],.main select{height:var(--h-input);border:1px solid var(--input-bd);background:#fff;padding:0 10px;font-size:var(--fs-body);color:var(--ink2);outline:none;border-radius:0;font-family:inherit;max-width:100%}
+  .main input:focus,.main select:focus,.main textarea:focus{border-color:var(--brand)}
+  .main input.bad,.main select.bad{border-color:var(--req)}
+  .main input:disabled,.main select:disabled,.main textarea:disabled{background:#F5F6F7;color:var(--gray3)}
+  .err{color:var(--req);font-size:12px;margin-top:5px;display:none}
+  .err.show{display:block}
+  .inline-in{width:150px;display:inline-block;height:34px;vertical-align:middle;margin:0 8px}
+  .link-sec{border-top:1px dashed #C9DAF3;padding-top:18px;margin-top:6px;}
+  .saved-tip{background:#E8F5E9;border:1px solid #BDF0C8;color:#2E7D32;font-size:13px;padding:9px 13px;margin-bottom:14px;}
+  .link-actions{display:flex;gap:12px;margin-top:16px;}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;}
+  .nday-wrap{display:none;align-items:center;gap:8px;font-size:13.5px;color:var(--ink2);}
+  .link-val{flex:1;max-width:520px;height:34px;border:1px dashed #C9DAF3;background:#F7FAFF;display:flex;align-items:center;padding:0 12px;font-size:12.5px;color:#33517E;overflow:hidden;white-space:nowrap;}
+
+  .actions{display:flex;gap:12px;justify-content:flex-end;margin-top:8px;padding-top:16px;border-top:1px solid #ECEFF1;}
+  .btn{height:var(--btn-h);min-width:88px;padding:0 24px;font-size:14px;cursor:pointer;border:1px solid var(--bd);background:#fff;color:var(--gray3);}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;}
+
+  .side-note{width:1470px;max-width:97vw;background:#FFF9F2;border:1px solid #F2DCC2;border-radius:4px;padding:14px 18px;font-size:12.5px;color:#8A6A4A;line-height:1.8;flex:none;}
+  .side-note b{color:#7A4A2B;}
+  .frame-label{text-align:center;font-size:13px;color:#555;margin-top:6px;font-weight:600;}
+  .ok-toast{position:fixed;left:50%;top:80px;transform:translateX(-50%);background:rgba(20,20,20,.85);color:#fff;font-size:14px;padding:10px 22px;border-radius:4px;display:none;z-index:9;}
+  .ok-toast.show{display:block;}
+
+  /* ===== 保存成功页（本期新增屏） ===== */
+  .ok-head{text-align:center;padding:28px 0 6px;}
+  .ok-ico{width:52px;height:52px;border-radius:50%;background:#E8F5E9;color:#2E7D32;font-size:28px;line-height:52px;margin:0 auto;display:block;}
+  .ok-title{font-size:20px;font-weight:600;color:var(--ink);margin-top:14px;}
+  .ok-sub{font-size:13px;color:var(--gray3);margin-top:8px;}
+  .ok-panel{max-width:920px;margin:24px auto 0;border:1px solid #E3E6E8;padding:22px 26px 24px;}
+  .ch-table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px;}
+  .ch-table th{background:#F7F8FA;color:var(--ink2);font-weight:500;text-align:left;padding:9px 12px;border:1px solid #E3E6E8;}
+  .ch-table td{padding:9px 12px;border:1px solid #E3E6E8;color:var(--ink2);}
+  .ch-table td.url{font-family:Menlo,Consolas,monospace;font-size:12.5px;color:#33517E;}
+  .btn.mini{min-width:64px;height:32px;padding:0 14px;font-size:13px;color:var(--ink2);}
+  .btn.mini.done{background:#E8F5E9;border-color:#BDF0C8;color:#2E7D32;}
+</style>
+</head>
+<body>
+
+<div id="createWrap">
+  <div class="frame">
+    <div class="top">
+      <span class="logo">Gpos</span>
+      <span class="acct">GPOS - Demo account</span>
+      <div class="top-r"><span>中文(简体)</span><span>🔔</span><div class="avatar"></div></div>
+    </div>
+    <div class="body">
+      <div class="side">
+        <div class="s-item">创建活动（外部渠道）</div>
+        <div class="s-item">活动列表（外部渠道）</div>
+        <div class="s-item">菜品营销</div>
+        <div class="s-item">活动管理</div>
+        <div class="s-item">储值管理</div>
+        <div class="s-item on">优惠券</div>
+        <div class="s-item">会员营销</div>
+        <div class="s-sub">线上点单</div>
+        <div class="s-sub">预约 · 订单管理 · 报表</div>
+      </div>
+
+      <div class="main">
+        <div class="crumb"><span class="back">‹ 返回</span>优惠券<span class="sep">/</span>代金券<span class="sep">/</span>基础信息</div>
+
+        <!-- ===== 基础信息 ===== -->
+        <div class="sec">
+          <div class="sec-title">基础信息 <span class="tagline now">现有字段 · 原样</span></div>
+
+          <!-- 参与用户（定案：上移到使用有效期之前，新增「会员领取」） -->
+          <div class="row">
+            <div class="field half"><div class="flabel"><span class="req">*</span>参与用户</div>
+              <div class="radios">
+                <span class="radio" id="ru-all" onclick="setUser('all')"><span class="dot-r"></span>全部用户</span>
+                <span class="radio new-opt" id="ru-claim" onclick="setUser('claim')"><span class="dot-r"></span>会员领取<span class="bnew">新增</span></span>
+              </div>
+              <div class="ctip show" id="userTip">
+                <b>「会员领取」为新增券类型</b>：会员须主动领取，券才进入个人账户——保存成功后自动生成领券链接，复制到 LINE 消息/短信/店内物料即可投放；不投放也可在会员中心「可领取」区块被领，两条通道通向同一张券。<br>
+                「全部用户」= 现状：系统自动生效、无需领取、不绑会员，行为不变，<b>不出现「每人限领数 / 发行总量」两项</b>。
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field half"><div class="flabel"><span class="req">*</span>代金券名称</div><input type="text" id="fName" placeholder="请输入代金券名称" maxlength="30" style="width:100%"><div class="err" id="eName">请输入代金券名称</div></div>
+            <div class="field half"><div class="flabel"><span class="req">*</span>代金券面值</div><input type="number" id="fMoney" placeholder="请输入代金券面值" min="1" step="1" style="width:100%"><div class="err" id="eMoney">面值须为 1~9999 的正整数（THB）</div></div>
+          </div>
+
+          <div class="row">
+            <div class="field"><div class="flabel"><span class="req">*</span>使用有效期</div>
+              <div class="radios" id="expRow">
+                <span class="radio" id="re-long" onclick="setExp('long')"><span class="dot-r"></span>永久有效</span>
+                <span class="radio" id="re-custom" onclick="setExp('custom')"><span class="dot-r"></span>自定义时间</span>
+                <span id="exp-dates" style="display:none;align-items:center;gap:6px;font-size:13.5px;color:var(--ink2)">至<input type="date" class="inline-in" id="fDateStart" style="width:150px">—<input type="date" class="inline-in" id="fDateEnd" style="width:150px">23:59</span>
+                <span class="radio new-opt" id="re-nday" onclick="setExp('nday')"><span class="dot-r"></span>领取后 N 天有效<span class="bnew">新增</span></span>
+                <span class="nday-wrap" id="exp-nday-in">领取后
+                  <select id="fEff" style="width:104px;height:34px"><option value="0">当天</option><option value="1">1天</option><option value="2">2天</option><option value="3">3天</option><option value="4">4天</option><option value="5">5天</option><option value="6">6天</option><option value="7">7天</option></select>
+                  生效，有效天数 <input type="number" id="fDays" value="30" min="1" max="3650" style="width:84px;height:34px"> 天
+                </span>
+              </div>
+              <div class="err" id="eExp">请完整填写有效期配置</div>
+              <div class="ctip" id="expTip">
+                <b>仅「会员领取」券可选</b>：双控件「领取后 [当天/1~7天] 生效 + 有效天数 [N]」，失效时间=<b>生效时间点 + N 天</b>（非领取时间+N）；「1天生效」为领取次日 00:00 起算。<br>
+                ① 该选项适用于智享版收银 POS V1.20.00.00 及以上、手机点餐 3.116.0 及以上；② 支持直接修改券有效期，只对修改后新发放的优惠券生效。三种有效期互斥，切换后未选字段不参与保存与校验。
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field"><div class="flabel"><span class="req">*</span>可用周期</div>
+              <div class="radios">
+                <span class="radio on"><span class="dot-r"></span>每天</span><span class="radio"><span class="dot-r"></span>每周</span><span class="radio"><span class="dot-r"></span>每月</span>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field"><div class="flabel"><span class="req">*</span>可用时间段</div>
+              <div class="radios"><span class="radio on"><span class="dot-r"></span>全天</span><span class="radio"><span class="dot-r"></span>指定时间段</span></div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field"><div class="flabel"><span class="req">*</span>不可用日期（节假日）</div>
+              <div class="radios"><span class="radio on"><span class="dot-r"></span>无</span><span class="radio"><span class="dot-r"></span>指定日期</span></div>
+              <div class="vtip">若不可用日期与可用日期冲突，最终取不可用时间生效。“可用周期”、“可用时间段”、“不可用日期”功能需要升级至V2.2.1版本及以上使用，请检查您的收银版本</div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field"><div class="flabel">优惠券说明</div>
+              <textarea placeholder="请输入优惠券说明"></textarea>
+              <div class="count">0/1000</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 使用规则 ===== -->
+        <div class="sec">
+          <div class="sec-title">使用规则 <span class="tagline now">现有字段 · 原样（参与用户已上移）</span></div>
+          <div class="row">
+            <div class="field"><div class="flabel"><span class="req">*</span>适用菜品</div>
+              <div class="radios"><span class="radio on"><span class="dot-r"></span>全部菜品</span><span class="radio"><span class="dot-r"></span>部分可用</span></div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field"><div class="flabel"><span class="req">*</span>券使用门槛</div>
+              <div class="radios">
+                <span class="radio on"><span class="dot-r"></span>金额满</span>
+                <span class="input sz-input" style="margin-left:0">请输入</span>
+                <span style="color:var(--ink2);font-size:13.5px">฿　可使用一张优惠券</span>
+              </div>
+              <div class="radios" style="margin-top:10px"><span class="radio"><span class="dot-r"></span>无门槛</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 会员领券（新卡片：仅「会员领取」券显示） -->
+        <div class="sec" id="claimSec" style="display:none">
+          <div class="sec-title" style="color:#2F6DB5">会员领券 <span class="tagline new">本期新增 · 仅「会员领取」显示</span></div>
+          <div class="row">
+            <div class="field half"><div class="flabel"><span class="req">*</span>每人限领数</div>
+              <div class="radios"><input type="number" id="fLimit" value="1" min="1" max="999" step="1" style="width:90px"><span style="color:var(--ink2);font-size:13.5px">张（默认 1，可填 1~999）</span></div>
+              <div class="err" id="eLimit">限领数须为 1~999 的整数</div>
+            </div>
+            <div class="field half"><div class="flabel"><span class="req">*</span>发行总量</div>
+              <div class="radios"><select id="fTotalMode" onchange="toggleTotal()" style="width:110px"><option value="unlimited">不限</option><option value="custom">自定义</option></select><input type="number" id="fTotal" placeholder="张数" min="1" step="1" style="width:120px;display:none"><span id="totalHint" style="color:var(--ink2);font-size:13.5px">默认不限</span></div>
+              <div class="err" id="eTotal">自定义总量须为 1~999999 的正整数</div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field"><div class="flabel">领券链接（保存成功后自动生成）</div>
+              <div class="ctip show" style="display:block">保存成功后本页底部原地出现「领券链接」区，可直接复制链接粘贴到 LINE 消息/短信/店内物料投放；<b>不投放也可在会员中心被领取</b>，两条通道通向同一张券。限领数与总量可修改，只对修改后新领取的会员生效（调小不得低于已发放量）。券创建成功后其余字段不可编辑，进行中仅「查看/结束」；总量领完后券仍为进行中、不可再领。</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 领券链接（保存成功后出现在建券页底部，不跳页） ===== -->
+        <div class="sec link-sec" id="linkSec" style="display:none">
+          <div class="sec-title">领券链接 <span class="tagline new">本期新增 · 保存成功后出现</span></div>
+          <div class="saved-tip" id="savedTip">&#10003; 券批次创建成功，链接已生成。页面未跳转，可直接复制链接去投放。</div>
+
+          <div id="linkSingle">
+            <div class="flabel">默认领券链接（不带渠道参数）</div>
+            <div class="link-row">
+              <div class="link-val" style="max-width:620px">https://m.gpos.co.th/c/AG3X7K</div>
+              <button class="btn mini" onclick="copyLink(this)">复制</button>
+            </div>
+            <div class="ctip show" style="display:block">将此链接粘贴到消息内容中，用户点击即可领取；会员未登录时先进登录/注册，领取后券入个人账户。<b>每位会员按券配置的限领数领取（默认 1 张）</b>，券建好即已在会员中心「可领取」区块展示，不投放也能被领。</div>
+          </div>
+
+          <div id="linkMulti" style="display:none">
+            <div class="flabel">领券链接（按渠道）</div>
+            <table class="ch-table">
+              <thead><tr><th style="width:150px">渠道</th><th>链接</th><th style="width:88px">操作</th></tr></thead>
+              <tbody>
+                <tr><td>LINE OA 消息</td><td class="url">https://m.gpos.co.th/c/AG3X7K?ch=line</td><td><button class="btn mini" onclick="copyLink(this)">复制</button></td></tr>
+                <tr><td>短信 SMS</td><td class="url">https://m.gpos.co.th/c/AG3X7K?ch=sms</td><td><button class="btn mini" onclick="copyLink(this)">复制</button></td></tr>
+                <tr><td>门店物料</td><td class="url">https://m.gpos.co.th/c/AG3X7K?ch=store</td><td><button class="btn mini" onclick="copyLink(this)">复制</button></td></tr>
+              </tbody>
+            </table>
+            <div class="ctip show" style="display:block">请根据发送渠道选择对应链接；领取记录按<b>链接渠道参数</b>留存领取入口（渠道参数与「商户命名投放场景」的归因关系见 PRD Q-004）。</div>
+          </div>
+
+          <div class="link-actions">
+            <button class="btn primary">去发消息</button>
+            <button class="btn">查看券详情</button>
+            <button class="btn" onclick="resetAfterSave()">继续新建</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn">取消</button>
+          <button class="btn primary" id="saveBtn" onclick="saveDemo()">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="frame-label">建券页改造 · 真实 GPOS 样式 token（品牌橙 #FF6000 / 18px 标题 / 38px 输入框 / 方角）+ 参与用户「会员领取」、有效期双控件、保存后页底「领券链接」区</div>
+</div>
+
+<div class="side-note">
+  <b>验证与设计说明</b><br>
+  1. 样式 token 于 2026-11-27 从真实站点 DOM 实测采集：保存按钮 #FF6000（88×40）、区块标题 18px/600/rgb(27,32,42)、必填星 #F53F3F、输入框 38px 高方角、取消按钮描边 #D6D6D6——与线上页像素级一致。<br>
+  2. 真实链路已验证：测试站实际创建「UI测试-会员券链路验证 ฿50」成功并出现在列表（27/11/2026 16:01，进行中）——保存链路真实可用。<br>
+  3. 按定案改动共五处：<b>「参与用户」上移至有效期之前并新增「会员领取」</b>（与「全部用户」对仗：自动生效 vs 主动领取）；<b>「使用有效期」新增第三选项「领取后 N 天有效」</b>（仅会员领取券可选，双控件=生效时间下拉 + 有效天数输入）；新增「会员领券」卡内<b>发放数量配置</b>（每人限领数默认 1、发行总量默认不限）；新增保存后页底「领券链接」区——实测现状：保存成功后不跳页、表单内容保留、后台重新拉取券列表，因此不新增页面。<br>
+  4. 页面可交互：点「参与用户」「使用有效期」单选切换看联动；<b>点「保存」→ 页底出现链接区并滚动定位、表单与保存按钮锁定（防重复建券）</b>；URL 加 <code>?state=saved-multi</code> 看按渠道链接列表，<code>?state=all</code> 看全部用户券（保存后不出现链接区）。
+</div>
+
+<div class="ok-toast" id="okToast"></div>
+
+<script>
+  let userMode='claim', expMode='nday';
+  function setUser(m){
+    userMode=m;
+    document.getElementById('ru-all').classList.toggle('on', m==='all');
+    document.getElementById('ru-claim').classList.toggle('on', m==='claim');
+    document.getElementById('userTip').classList.toggle('show', m==='claim');
+    document.getElementById('claimSec').style.display = m==='claim' ? 'block' : 'none';
+    applyExpAvail();
+  }
+  function setExp(m){
+    expMode=m;
+    applyExpAvail();
+  }
+  function applyExpAvail(){
+    ['long','custom','nday'].forEach(m=>{
+      document.getElementById('re-'+m).classList.toggle('on', expMode===m);
+    });
+    const isClaim = userMode==='claim';
+    document.getElementById('re-nday').style.display = isClaim ? 'inline-flex' : 'none';
+    document.getElementById('exp-nday-in').style.display = (isClaim && expMode==='nday') ? 'inline-flex' : 'none';
+    document.getElementById('exp-dates').style.display = expMode==='custom' ? 'inline-flex' : 'none';
+    document.getElementById('expTip').classList.toggle('show', isClaim && expMode==='nday');
+  }
+  function showToast(msg){
+    const el=document.getElementById('okToast');
+    el.textContent=msg; el.classList.add('show');
+    setTimeout(()=>el.classList.remove('show'),1800);
+  }
+  function setErr(errId,inputId,ok,msg){
+    const e=document.getElementById(errId);
+    const i=inputId?document.getElementById(inputId):null;
+    if(ok){ e.classList.remove('show'); if(i) i.classList.remove('bad'); }
+    else{ e.classList.add('show'); if(msg) e.textContent=msg; if(i) i.classList.add('bad'); }
+  }
+  function toggleTotal(){
+    const m=document.getElementById('fTotalMode').value==='custom';
+    document.getElementById('fTotal').style.display=m?'inline-block':'none';
+    document.getElementById('totalHint').textContent=m?'发放完即止（领完置灰）':'默认不限';
+  }
+  function validate(){
+    let ok=true, first=null;
+    const name=document.getElementById('fName').value.trim();
+    setErr('eName','fName',!!name); if(!name){ok=false;first=first||'fName';}
+    const money=Number(document.getElementById('fMoney').value);
+    const moneyOk=Number.isInteger(money)&&money>=1&&money<=9999;
+    setErr('eMoney','fMoney',moneyOk); if(!moneyOk){ok=false;first=first||'fMoney';}
+    if(expMode==='custom'){
+      const s=document.getElementById('fDateStart').value, e=document.getElementById('fDateEnd').value;
+      const dOk=!!s&&!!e&&s<=e;
+      setErr('eExp',null,dOk,dOk?'':'自定义时间需填写开始与结束日期，且结束不早于开始');
+      if(!dOk){ok=false;first=first||'fDateStart';}
+    }else if(expMode==='nday'){
+      const d=Number(document.getElementById('fDays').value);
+      const nOk=Number.isInteger(d)&&d>=1&&d<=3650;
+      setErr('eExp',null,nOk,nOk?'':'有效天数须为 1~3650 的正整数');
+      if(!nOk){ok=false;first=first||'fDays';}
+    }else{ setErr('eExp',null,true); }
+    if(userMode==='claim'){
+      const l=Number(document.getElementById('fLimit').value);
+      const lOk=Number.isInteger(l)&&l>=1&&l<=999;
+      setErr('eLimit','fLimit',lOk); if(!lOk){ok=false;first=first||'fLimit';}
+      if(document.getElementById('fTotalMode').value==='custom'){
+        const tt=Number(document.getElementById('fTotal').value);
+        const tOk=Number.isInteger(tt)&&tt>=1&&tt<=999999;
+        setErr('eTotal','fTotal',tOk); if(!tOk){ok=false;first=first||'fTotal';}
+      }else{ setErr('eTotal','fTotal',true); }
+    }
+    if(!ok&&first){ const el=document.getElementById(first); el.scrollIntoView({block:'center'}); el.focus(); }
+    return ok;
+  }
+  function genCode(){
+    const s='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let r='';
+    for(let i=0;i<6;i++) r+=s[Math.floor(Math.random()*s.length)];
+    return r;
+  }
+  function fillLinks(code){
+    const base='https://m.gpos.co.th/c/'+code;
+    document.querySelector('#linkSingle .link-val').textContent=base;
+    document.querySelectorAll('#linkMulti .url').forEach((td,i)=>{
+      td.textContent=base+'?ch='+['line','sms','store'][i];
+    });
+    return base;
+  }
+  function lockForm(){
+    document.querySelectorAll('.main input,.main select,.main textarea').forEach(el=>el.disabled=true);
+    const sv=document.getElementById('saveBtn');
+    sv.disabled=true; sv.textContent='已保存';
+  }
+  function showSaved(multi){
+    const sec=document.getElementById('linkSec');
+    sec.style.display='block';
+    const isClaim=userMode==='claim';
+    document.getElementById('savedTip').innerHTML=isClaim
+      ? '&#10003; 券批次创建成功，链接已生成。页面未跳转（与现状一致），可直接复制链接去投放。'
+      : '&#10003; 券已创建。「全部用户」券保存即对全部顾客生效，不生成领券链接。';
+    document.getElementById('linkSingle').style.display=(isClaim&&!multi)?'block':'none';
+    document.getElementById('linkMulti').style.display=(isClaim&&multi)?'block':'none';
+    lockForm();
+    if(isClaim) sec.scrollIntoView({block:'center'});
+  }
+  function resetAfterSave(){
+    document.getElementById('linkSec').style.display='none';
+    document.querySelectorAll('.main input,.main select,.main textarea').forEach(el=>el.disabled=false);
+    ['eName','eMoney','eExp','eLimit','eTotal'].forEach(id=>document.getElementById(id).classList.remove('show'));
+    document.querySelectorAll('.main .bad').forEach(el=>el.classList.remove('bad'));
+    const sv=document.getElementById('saveBtn'); sv.disabled=false; sv.textContent='保存';
+    window.scrollTo(0,0);
+  }
+  function copyLink(btn){
+    const txt=btn.closest('tr')?btn.closest('tr').querySelector('.url').textContent
+      :document.querySelector('#linkSingle .link-val').textContent;
+    const done=()=>{ const old=btn.textContent; btn.textContent='已复制'; btn.classList.add('done');
+      showToast('已复制：'+txt); setTimeout(()=>{btn.textContent=old;btn.classList.remove('done');},1500); };
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done,()=>fallback(txt,done)); }
+    else fallback(txt,done);
+  }
+  function fallback(txt,done){
+    const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta);
+    ta.select(); try{document.execCommand('copy');}catch(e){} document.body.removeChild(ta); done();
+  }
+  function saveDemo(){
+    if(!validate()){ showToast('请先修正标红字段'); return; }
+    fillLinks(genCode());
+    showSaved(false);
+    showToast('保存成功');
+  }
+  setUser(userMode);
+
+  // 演示状态参数：?state=saved | saved-multi | all | claim
+  const st=new URLSearchParams(location.search).get('state');
+  if(st==='saved'){ fillLinks('AG3X7K'); showSaved(false); }
+  else if(st==='saved-multi'){ fillLinks('AG3X7K'); showSaved(true); }
+  else if(st==='all'){ setUser('all'); }
+  else if(st==='claim'){ setUser('claim'); }
+</script>
+</body>
+</html>
